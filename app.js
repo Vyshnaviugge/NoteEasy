@@ -8,6 +8,7 @@ const state = {
   activeNote: null,
   viewerMode: "typed",
   authMode: "signin",
+  sharedNotesAvailable: false,
 };
 
 const els = {
@@ -78,10 +79,12 @@ async function openDashboard() {
   $("#avatar").textContent = state.user.name.charAt(0).toUpperCase();
   const hour = new Date().getHours();
   $("#greeting").textContent = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  state.sharedNotesAvailable = false;
   try {
     const response = await fetch("/api/notes");
-    if (response.ok) state.notes = await response.json();
-    else throw new Error("Shared notes unavailable");
+    if (!response.ok) throw new Error("Shared notes unavailable");
+    state.notes = await response.json();
+    state.sharedNotesAvailable = true;
   } catch {
     state.notes = JSON.parse(localStorage.getItem(notesKey()) || "[]");
   }
@@ -259,14 +262,16 @@ async function convertSelectedNotes() {
   const note = { id: crypto.randomUUID(), title, pages, createdAt: new Date().toISOString() };
   state.notes.unshift(note);
   localStorage.setItem(notesKey(), JSON.stringify(state.notes));
-  try {
-    await fetch("/api/notes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(note),
-    });
-  } catch (error) {
-    console.error("Could not sync note to shared storage", error);
+  if (state.sharedNotesAvailable) {
+    try {
+      await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(note),
+      });
+    } catch (error) {
+      console.error("Could not sync note to shared storage", error);
+    }
   }
   state.selectedFiles = [];
   state.previewUrls = [];
@@ -497,15 +502,17 @@ $("#editTextBtn").addEventListener("click", () => {
     const corrected = documentText.querySelector(".text-editor").value;
     page.text = corrected;
     localStorage.setItem(notesKey(), JSON.stringify(state.notes));
-    try {
-      const response = await fetch("/api/notes", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state.activeNote),
-      });
-      if (!response.ok) throw new Error("Could not sync corrected note");
-    } catch (error) {
-      console.error("Could not sync corrected note", error);
+    if (state.sharedNotesAvailable) {
+      try {
+        const response = await fetch("/api/notes", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.activeNote),
+        });
+        if (!response.ok) throw new Error("Could not sync corrected note");
+      } catch (error) {
+        console.error("Could not sync corrected note", error);
+      }
     }
     renderViewerMode();
   });
@@ -527,12 +534,14 @@ $("#retryOcrBtn").addEventListener("click", async () => {
     if (text) {
       page.text = text;
       localStorage.setItem(notesKey(), JSON.stringify(state.notes));
-      const response = await fetch("/api/notes", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state.activeNote),
-      });
-      if (!response.ok) throw new Error("Could not sync the updated note");
+      if (state.sharedNotesAvailable) {
+        const response = await fetch("/api/notes", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.activeNote),
+        });
+        if (!response.ok) throw new Error("Could not sync the updated note");
+      }
     } else {
       page.text = "OCR still could not read this page. Try a sharper, well-lit photo, or use Edit typed text. The original photo is preserved.";
       localStorage.setItem(notesKey(), JSON.stringify(state.notes));
@@ -568,10 +577,12 @@ async function deleteNote(id, title) {
 
   state.notes = state.notes.filter((note) => note.id !== id);
   localStorage.setItem(notesKey(), JSON.stringify(state.notes));
-  try {
-    await fetch(`/api/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
-  } catch (error) {
-    console.error("Could not delete note from shared storage", error);
+  if (state.sharedNotesAvailable) {
+    try {
+      await fetch(`/api/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
+    } catch (error) {
+      console.error("Could not delete note from shared storage", error);
+    }
   }
   renderNotes($("#searchInput").value);
 }

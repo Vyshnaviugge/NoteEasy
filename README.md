@@ -1,12 +1,14 @@
 # NoteEasy
 
-## Deploy on Render
+## Run locally
 
-Create a Render Blueprint from this repository and deploy `render.yaml`. The
-service uses a persistent disk at `/var/data`, separate from the sample
-`notes.json` in the repository. The web service and disk require a paid Render
-plan.
+Run `npm start` and open `http://localhost:4173`. When the server API is
+unavailable, accounts and notes are stored in the browser's local storage.
 
-NoteEasy currently stores all server-side notes in one shared collection.
-Authentication is browser-side only, so this deployment is suitable for a
-shared demo, not private or sensitive notes.
+## Deploy for free
+
+The GitHub Pages workflow deploys the static app from the `main` branch.
+Static hosting uses browser-local storage; notes are not synced between
+browsers or devices. This demo's authentication is browser-side only and is
+not suitable for private or sensitive notes. The workflow excludes `notes.json`
+and server files from the public site.
