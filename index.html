@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NoteEase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <section id="authView" class="auth-view">
+      <div class="brand-panel">
+        <div class="brand">
+          <span class="brand-mark">N</span>
+          <span>NoteEase</span>
+        </div>
+        <div class="hero-copy">
+          <span class="eyebrow">YOUR NOTES, EVERYWHERE</span>
+          <h1>Turn handwriting into <em>clear, ready-to-teach</em> notes.</h1>
+          <p>Capture at home. Open in class. Keep every page perfectly organized.</p>
+        </div>
+        <div class="floating-note note-one">
+          <span>Science · Chapter 4</span>
+          <strong>Photosynthesis</strong>
+        </div>
+        <div class="floating-note note-two">
+          <span class="check">✓</span>
+          <div><strong>Ready to present</strong><small>12 pages converted</small></div>
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <form id="authForm" class="auth-card">
+          <div class="auth-heading">
+            <span id="authEyebrow">WELCOME BACK</span>
+            <h2 id="authTitle">Sign in to your account</h2>
+          </div>
+          <label>
+            <span>Email address</span>
+            <input id="email" type="email" placeholder="you@school.com" autocomplete="email" required>
+          </label>
+          <label>
+            <span>Password</span>
+            <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" minlength="4" required>
+          </label>
+          <p id="authError" class="error" role="alert"></p>
+          <button class="primary-btn" type="submit" id="authSubmit">Sign in</button>
+          <button class="text-btn" type="button" id="toggleAuth">New here? Create an account</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="dashboardView" class="dashboard hidden">
+      <aside class="sidebar">
+        <div class="brand compact">
+          <span class="brand-mark">N</span>
+          <span>NoteEase</span>
+        </div>
+        <nav>
+          <button class="nav-item active" data-view="library"><span>▦</span> My library</button>
+          <button class="nav-item" data-view="upload"><span>＋</span> Add new notes</button>
+        </nav>
+        <button id="logoutBtn" class="logout-btn">⌂ &nbsp; Library</button>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar">
+          <div>
+            <p id="greeting">Good morning</p>
+            <h2>My Library</h2>
+          </div>
+          <div class="profile">
+            <div class="avatar" id="avatar">S</div>
+            <div><strong id="profileName">Student</strong><small id="profileEmail"></small></div>
+          </div>
+        </header>
+
+        <div id="libraryPanel" class="content-panel">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <span>⌕</span>
+              <input id="searchInput" type="search" placeholder="Search your notes">
+            </div>
+            <button id="addNoteBtn" class="primary-btn small">＋ Add notes</button>
+          </div>
+          <div id="notesGrid" class="notes-grid"></div>
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">⌑</div>
+            <h3>Your library is ready</h3>
+            <p>Upload a photo of handwritten notes to get started.</p>
+            <button id="emptyAddBtn" class="primary-btn small">Upload first notes</button>
+          </div>
+        </div>
+
+        <div id="uploadPanel" class="content-panel hidden">
+          <button id="backToLibrary" class="back-btn">← Back to library</button>
+          <div class="upload-layout">
+            <div class="upload-card">
+              <h3>Add new notes</h3>
+              <p>Upload one or more clear photos of your handwriting.</p>
+              <label id="dropZone" class="drop-zone">
+                <input id="fileInput" type="file" accept="image/*" multiple>
+                <div class="upload-icon">↑</div>
+                <strong>Choose photos</strong>
+                <span>or drag and drop images here</span>
+              </label>
+              <label class="title-field">
+                <span>Note title</span>
+                <input id="noteTitle" type="text" placeholder="e.g. Science – Chapter 4">
+              </label>
+              <button id="convertBtn" class="primary-btn" disabled>Convert &amp; save notes</button>
+            </div>
+            <div class="preview-card">
+              <div class="preview-header">
+                <span>Selected pages</span>
+                <span id="pageCount">0 pages</span>
+              </div>
+              <div id="previewList" class="preview-list">
+                <div class="preview-placeholder">Your page previews will appear here</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewerView" class="viewer hidden">
+      <header class="viewer-header">
+        <button id="closeViewer" class="back-btn">← Library</button>
+        <h2 id="viewerTitle">Note title</h2>
+        <div class="viewer-actions">
+          <button id="deleteViewerBtn" class="danger-btn small" type="button">Delete</button>
+          <button id="presentationBtn" class="primary-btn small">Present</button>
+        </div>
+      </header>
+      <div class="viewer-layout">
+        <aside id="viewerPages" class="viewer-pages"></aside>
+        <article class="viewer-document">
+          <div class="document-toolbar">
+            <button id="typedViewBtn" class="view-mode active" type="button">Typed text</button>
+            <button id="originalViewBtn" class="view-mode" type="button">Original photo</button>
+            <button id="editTextBtn" class="view-mode" type="button">Edit typed text</button>
+            <button id="retryOcrBtn" class="view-mode hidden" type="button">Retry OCR</button>
+          </div>
+          <div id="documentText" class="document-text"></div>
+        </article>
+      </div>
+    </section>
+
+    <div id="progressModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="spinner"></div>
+        <h3 id="progressTitle">Reading your notes...</h3>
+        <p id="progressText">Preparing the first page</p>
+        <div class="progress-track"><div id="progressBar"></div></div>
+      </div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
