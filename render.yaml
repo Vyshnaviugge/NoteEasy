@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: noteeasy
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    disk:
+      name: note-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NOTES_FILE
+        value: /var/data/notes.json

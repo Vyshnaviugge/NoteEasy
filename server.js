@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 const port = Number(process.env.PORT || 4173);
-const notesFile = path.join(__dirname, "notes.json");
+const notesFile = path.resolve(process.env.NOTES_FILE || path.join(__dirname, "notes.json"));
 const publicFiles = new Set(["/", "/index.html", "/styles.css", "/app.js"]);
 
 function readNotes() {
