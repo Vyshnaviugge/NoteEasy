@@ -24,7 +24,11 @@ const els = {
 };
 
 function getUsers() {
-  return JSON.parse(localStorage.getItem("notEaseUsers") || "{}");
+  try {
+    return JSON.parse(localStorage.getItem("notEaseUsers") || "{}");
+  } catch {
+    return {};
+  }
 }
 
 async function hashPassword(password) {
@@ -79,14 +83,21 @@ async function openDashboard() {
   $("#avatar").textContent = state.user.name.charAt(0).toUpperCase();
   const hour = new Date().getHours();
   $("#greeting").textContent = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  let localNotes = [];
+  try {
+    localNotes = JSON.parse(localStorage.getItem(notesKey()) || "[]");
+  } catch {
+    localNotes = [];
+  }
   state.sharedNotesAvailable = false;
   try {
-    const response = await fetch("/api/notes");
+    const response = await fetch(`/api/notes?owner=${encodeURIComponent(state.user.email)}`);
     if (!response.ok) throw new Error("Shared notes unavailable");
     state.notes = await response.json();
     state.sharedNotesAvailable = true;
+    localStorage.setItem(notesKey(), JSON.stringify(state.notes));
   } catch {
-    state.notes = JSON.parse(localStorage.getItem(notesKey()) || "[]");
+    state.notes = localNotes;
   }
   showLibrary();
   renderNotes();
@@ -101,7 +112,18 @@ function titleCase(value) {
 }
 
 $("#logoutBtn").addEventListener("click", () => {
-  showLibrary();
+  sessionStorage.removeItem("noteEaseSession");
+  els.dashboardView.classList.add("hidden");
+  els.viewerView.classList.add("hidden");
+  els.authView.classList.remove("hidden");
+  $("#email").value = "";
+  $("#password").value = "";
+  els.authError.textContent = "";
+  state.authMode = "signin";
+  els.authEyebrow.textContent = "WELCOME BACK";
+  els.authTitle.textContent = "Sign in to your account";
+  els.authSubmit.textContent = "Sign in";
+  els.toggleAuth.textContent = "New here? Create an account";
 });
 
 document.querySelectorAll(".nav-item").forEach((button) => {
@@ -259,7 +281,15 @@ async function convertSelectedNotes() {
   $("#progressText").textContent = "Your note is ready";
   await new Promise((resolve) => setTimeout(resolve, 450));
 
-  const note = { id: crypto.randomUUID(), title, pages, createdAt: new Date().toISOString() };
+  const note = {
+    id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    title,
+    pages,
+    owner: state.user.email,
+    createdAt: new Date().toISOString(),
+  };
   state.notes.unshift(note);
   localStorage.setItem(notesKey(), JSON.stringify(state.notes));
   if (state.sharedNotesAvailable) {
@@ -526,9 +556,15 @@ $("#retryOcrBtn").addEventListener("click", async () => {
   button.disabled = true;
   button.textContent = "Retrying...";
   try {
-    const original = await fetch(page.image);
-    if (!original.ok) throw new Error("Could not load the saved image");
-    const ocrImage = await prepareOcrImage(await original.blob());
+    if (!page.image?.startsWith("data:")) {
+      const original = await fetch(page.image);
+      if (!original.ok) throw new Error("Could not load the saved image");
+      var originalBlob = await original.blob();
+    }
+    const blob = page.image.startsWith("data:")
+      ? dataUrlToBlob(page.image)
+      : originalBlob;
+    const ocrImage = await prepareOcrImage(blob);
     const text = await recognizeHandwriting(ocrImage);
 
     if (text) {
@@ -579,7 +615,7 @@ async function deleteNote(id, title) {
   localStorage.setItem(notesKey(), JSON.stringify(state.notes));
   if (state.sharedNotesAvailable) {
     try {
-      await fetch(`/api/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await fetch(`/api/notes/${encodeURIComponent(id)}?owner=${encodeURIComponent(state.user.email)}`, { method: "DELETE" });
     } catch (error) {
       console.error("Could not delete note from shared storage", error);
     }
@@ -605,4 +641,26 @@ function escapeHtml(value) {
   return div.innerHTML;
 }
 
-openDashboard();
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(",");
+  const mime = parts[0].match(/:(.*?);/)?.[1] || "image/jpeg";
+  const binary = atob(parts[1]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+let savedSession = null;
+try {
+  savedSession = JSON.parse(sessionStorage.getItem("noteEaseSession") || "null");
+} catch {
+  sessionStorage.removeItem("noteEaseSession");
+}
+if (savedSession && savedSession.email) {
+  state.user = savedSession;
+  openDashboard();
+} else {
+  els.authView.classList.remove("hidden");
+  els.dashboardView.classList.add("hidden");
+  els.viewerView.classList.add("hidden");
+}

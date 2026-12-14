@@ -21,7 +21,7 @@ function writeNotes(notes) {
 const server = http.createServer((request, response) => {
   response.setHeader("Access-Control-Allow-Origin", "*");
   response.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  response.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,OPTIONS");
+  response.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
 
   if (request.method === "OPTIONS") {
     response.writeHead(204);
@@ -29,9 +29,15 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  if (request.method === "GET" && request.url === "/api/notes") {
+  if (request.method === "GET" && request.url.startsWith("/api/notes")) {
+    const requestUrl = new URL(request.url, `http://${request.headers.host || "localhost"}`);
+    const owner = requestUrl.searchParams.get("owner");
+    const notes = readNotes();
+    const filtered = owner
+      ? notes.filter((note) => !note.owner || note.owner === owner)
+      : notes;
     response.writeHead(200, { "Content-Type": "application/json" });
-    response.end(JSON.stringify(readNotes()));
+    response.end(JSON.stringify(filtered));
     return;
   }
 
@@ -44,7 +50,7 @@ const server = http.createServer((request, response) => {
     request.on("end", () => {
       try {
         const note = JSON.parse(body);
-        if (!note || !Array.isArray(note.pages) || typeof note.title !== "string") {
+        if (!note || !Array.isArray(note.pages) || typeof note.title !== "string" || typeof note.owner !== "string") {
           throw new Error("Invalid note");
         }
         const notes = readNotes();
@@ -69,8 +75,13 @@ const server = http.createServer((request, response) => {
     request.on("end", () => {
       try {
         const updated = JSON.parse(body);
+        if (!updated || typeof updated.id !== "string" || typeof updated.owner !== "string"
+          || typeof updated.title !== "string" || !Array.isArray(updated.pages)) {
+          throw new Error("Invalid note");
+        }
         const notes = readNotes();
-        const index = notes.findIndex((note) => note.id === updated.id);
+        const index = notes.findIndex((note) => note.id === updated.id
+          && (note.owner === updated.owner || !note.owner));
         if (index === -1) throw new Error("Note not found");
         notes[index] = updated;
         writeNotes(notes);
@@ -85,9 +96,13 @@ const server = http.createServer((request, response) => {
   }
 
   if (request.method === "DELETE" && request.url.startsWith("/api/notes/")) {
-    const id = decodeURIComponent(request.url.slice("/api/notes/".length));
+    const pathOnly = request.url.split("?")[0];
+    const id = decodeURIComponent(pathOnly.slice("/api/notes/".length));
+    const requestUrl = new URL(request.url, `http://${request.headers.host || "localhost"}`);
+    const owner = requestUrl.searchParams.get("owner");
     const notes = readNotes();
-    const remaining = notes.filter((note) => note.id !== id);
+    const remaining = notes.filter((note) => !(note.id === id
+      && (!owner || note.owner === owner || !note.owner)));
     if (remaining.length === notes.length) {
       response.writeHead(404, { "Content-Type": "application/json" });
       response.end(JSON.stringify({ error: "Note not found" }));
